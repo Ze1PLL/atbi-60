@@ -92,3 +92,4 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-alig
 .vb{height:26px;border-right:1.5px dashed var(--soft);display:flex;align-items:center}.vb i{display:block;height:16px;background:var(--cy);border-radius:0 4px 4px 0}.vb:hover i{filter:brightness(1.12)}.vbars .row{flex-wrap:nowrap;gap:8px}.vbars button{padding:8px 12px;font-size:15px}
 @media(max-width:760px){.vbars li{grid-template-columns:66px minmax(0,1fr) 48px;padding:10px 0}.vbars p,.vbars .row{grid-column:2/-1}}
 .vword:empty,.vhint:empty{display:none}
+.clip{padding-top:16px;border-top:1px solid var(--line)}.clip:first-child{padding-top:0;border-top:0}

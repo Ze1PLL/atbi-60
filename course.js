@@ -151,7 +151,7 @@ r: *Did you *have a *nice week^end?
 ? Start a chat in a lift: the weather, the weekend, then a friendly way to finish.
 = Mild: Not cold for the season. A favourite weather word.
 = Mustn't grumble: I am fine, said with humour.
-# Bolton | Offer a brew | requests | Tea is a team ritual. If you make one for yourself, offer one to others. "Would you like" is often said /wʊdʒə laɪk/.
+# Bolton | Offer a brew | strut | Tea is a team ritual. If you make one for yourself, offer one to others. "Would you like" is often said /wʊdʒə laɪk/.
 r: Would *anyone *like a ^brew?
 r: *Milk and ^sugar?
 f: *Just a *splash of ^milk, please.
@@ -249,7 +249,7 @@ r: *When could I *come and ^view it?
 ? Phone a letting agent about a flat. Ask about rent, deposit, bills and a viewing.
 = Council tax: A local tax that the person living in the home usually pays.
 = Bills included: Rent covers energy and water.
-# Dundee | Sort out the bank | numbers | Speak slowly for reference numbers and dates. Leave a small gap between groups and check that the listener is keeping up.
+# Dundee | Sort out the bank | trap-dress | Speak slowly for reference numbers and dates. Leave a small gap between groups and check that the listener is keeping up.
 f: I'd *like to *open a *current ac^count.
 f: I've *brought my *passport and *proof of ad^dress.
 r: *How *long will it ^take?
@@ -326,7 +326,7 @@ f: I'm *not *saying it was ^bad, | but the *dog *wouldn't ^eat it.
 ? Describe a day when everything went wrong, using dry understatement.
 = Taking the mickey: Teasing someone.
 = Tongue in cheek: Not meant seriously.
-# Leeds | Negotiate calmly | intonation-fallrise | Conditional offers use both tones: a fall-rise on the condition and a fall on the offer. "If you can do May, we can do it."
+# Leeds | Negotiate calmly | dark-l | Conditional offers use both tones: a fall-rise on the condition and a fall on the offer. "If you can do May, we can do it."
 v: If you could *move on ^price, | we could *sign to^day.
 v: That's a *little *more than we'd ^planned.
 f: *Let's *meet in the ^middle.
@@ -410,7 +410,7 @@ f: It's been *lovely ^talking to you.
 ? Start a conversation at an industry event, find something in common and leave politely.
 = To put a face to a name: To meet someone you have only heard of or emailed.
 = Small world: Said when you discover you both know the same person.
-# Windsor | Full dress rehearsal | pattern | Read the line silently, look up and then say it to a person. Your eyes and your breath shape the melody.
+# Windsor | Full dress rehearsal | twisters | Read the line silently, look up and then say it to a person. Your eyes and your breath shape the melody.
 f: *Good *evening, | and *welcome to the ^Guildhall.
 f: *Sixty *days ago, | I could *barely *order a ^coffee.
 f: *To^night, | I'd *like to *raise a ^toast.

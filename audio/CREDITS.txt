@@ -1,0 +1,7 @@
+The recordings in this folder come from "Crowdsourced high-quality UK and Ireland English
+Dialect speech data set", by Google: https://www.openslr.org/83/
+Paper: Demirsahin, Kjartansson, Gutkin and Rivera, "Open-source Multi-speaker Corpora of the
+English Accents in the British Isles", LREC 2020.
+
+Licence: Creative Commons Attribution-ShareAlike 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+The clips here are under the same licence. Changes: silence trimmed, loudness evened out, saved as MP3.

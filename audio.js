@@ -1,5 +1,7 @@
 // Speaking (model voice) and listening (microphone + speech recognition).
 const SOLO=!window.claude?.use; // hosted as an ordinary website: no Claude, no account
+const clip=new Audio();
+const playClip=(src,rate=1)=>{Voice.stop();clip.src=src;clip.playbackRate=clip.defaultPlaybackRate=rate;return clip.play().catch(e=>{if(e.name!=='AbortError')toast('That recording could not play. Check your connection and try again.')})};
 const Voice={
   list:[],tts:null,
   load(){try{this.list=speechSynthesis.getVoices().filter(v=>/^en[-_]GB/i.test(v.lang))}catch{this.list=[]}},
@@ -14,7 +16,7 @@ const Voice={
     if(this.tts){if(!this.told){this.told=true;toast('This device has no British voice, so you are hearing Claude. Its accent may not be British.')}try{await this.tts.speak(text,{rate:clamp(rate,.7,1.5),language:'en'})}catch(e){if(e?.code!=='stopped'&&e?.code!=='viewer_stopped')toast('The voice is not available just now.')}return}
     toast('This browser has no voice to read with. Chrome, Edge and Safari have British ones.');
   },
-  stop(){try{speechSynthesis.cancel()}catch{}try{this.tts?.stop()}catch{}}
+  stop(){clip.pause();try{speechSynthesis.cancel()}catch{}try{this.tts?.stop()}catch{}}
 };
 try{speechSynthesis.addEventListener('voiceschanged',()=>Voice.load())}catch{}
 Voice.load();
@@ -59,3 +61,14 @@ async function toPcm(blob){
   return (await o.startRendering()).getChannelData(0);
 }
 const micHelp=e=>e?.name==='NotFoundError'?'No microphone was found. Plug one in, or upload a recording instead.':e?.name==='NotAllowedError'?SOLO?'The microphone is blocked. Allow it for this site in your browser settings, then press Record again.':'The microphone is not available. If you have just allowed it, press Record again. The Claude phone apps cannot use it, so open this page in Chrome or Edge on a computer, or upload a recording made on your phone.':'Recording failed. Press Record to try again.';
+
+// Checkpoint recordings, one a checkpoint, on this device only.
+const Takes={
+  open:()=>new Promise((ok,no)=>{const q=indexedDB.open('atbi60',1);q.onupgradeneeded=()=>q.result.createObjectStore('takes',{keyPath:'day'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}),
+  async run(mode,fn){const d=await this.open();try{return await new Promise((ok,no)=>{const t=d.transaction('takes',mode),q=fn(t.objectStore('takes'));t.oncomplete=()=>ok(q.result);t.onabort=()=>no(t.error)})}finally{d.close()}},
+  all(){return this.run('readonly',s=>s.getAll())},
+  // A retake replaces the recording only on the same date, so practising day 1 again later cannot destroy your "before".
+  async keep(x){const old=(await this.all()).find(r=>r.day===x.day);if(old&&dayKey(old.t)!==dayKey(x.t))return false;await this.run('readwrite',s=>s.put(x));navigator.storage?.persist?.().catch(()=>{});return true},
+  drop(day){return this.run('readwrite',s=>s.delete(day))},
+  clear(){return this.run('readwrite',s=>s.clear())}
+};

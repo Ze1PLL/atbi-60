@@ -133,7 +133,10 @@ function normWords(t){
 function numWords(n){if(n<=20)return[NUM[n]];if(n<100)return n%10?[TENS[n-n%10]||'twenty',NUM[n%10]]:[TENS[n]];if(n<1000)return[NUM[Math.floor(n/100)],'hundred',...(n%100?numWords(n%100):[])];if(n<1e6)return[...numWords(Math.floor(n/1000)),'thousand',...(n%1000?numWords(n%1000):[])];return[String(n)]}
 const key=w=>{w=HOMO[w]||w;return w.replace(/z(e|ed|es|ing|ation)$/,'s$1').replace(/our(s|ed|ing|ite)?$/,'or$1')};
 function compareWords(target,heard){
-  const T=[]; target.split(/\s+/).forEach((w,i)=>normWords(w).forEach(k=>T.push({k:key(k),i,w})));
+  const T=[],W=target.split(/\s+/);
+  for(let i=0;i<W.length;i++){let w=W[i],n=normWords(w);const at=i,two=W[i+1]&&normWords(w+' '+W[i+1]);
+    if(two&&two.length<n.length+normWords(W[i+1]).length){w+=' '+W[++i];n=two} // "it is" is compared as "it's", like the heard text
+    n.forEach(k=>T.push({k:key(k),i:at,w}))}
   const H=normWords(heard).map(k=>({k:key(k),w:k})), n=T.length,m=H.length;
   const D=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i?j?0:i:j));
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.min(D[i-1][j-1]+(T[i-1].k===H[j-1].k?0:1),D[i-1][j]+1,D[i][j-1]+1);

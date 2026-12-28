@@ -8,9 +8,10 @@ const blank=()=>({epoch:0,done:{},steps:{},log:[],vowels:[],voice:'',pace:1});
 const store={s:blank(),ref:null,busy:false,again:false,
   boot(){try{this.s={...blank(),...JSON.parse(localStorage.getItem('atbi60')||'{}')}}catch{}},
   merge(o){const s=this.s;if(!o)return;if((o.epoch||0)>(s.epoch||0)){this.s={...blank(),...structuredClone(o)};return}if((o.epoch||0)<(s.epoch||0))return;
-    s.done={...o.done,...s.done};for(const d in o.steps||{}){const a=s.steps[d]??={},b=o.steps[d];a.w||=b.w||0;a.p||=b.p||0;a.s=Math.max(a.s||0,b.s||0);a.b=Math.max(a.b||0,b.b||0);a.l??={};for(const k in b.l||{})a.l[k]=Math.max(a.l[k]||0,b.l[k])}
+    s.done={...o.done,...s.done};for(const d in o.steps||{}){const a=s.steps[d]??={},b=o.steps[d];a.w||=b.w||0;a.p||=b.p||0;a.e||=b.e||0;a.v||=b.v||0;a.s=Math.max(a.s||0,b.s||0);a.b=Math.max(a.b||0,b.b||0);a.l??={};for(const k in b.l||{})a.l[k]=Math.max(a.l[k]||0,b.l[k])}
     const seen=new Set(s.log.map(r=>r.t));s.log=[...s.log,...(o.log||[]).filter(r=>!seen.has(r.t))].sort((a,b)=>a.t-b.t).slice(-400);const vs=new Set((s.vowels||[]).map(r=>r.t));s.vowels=[...(s.vowels||[]),...(o.vowels||[]).filter(r=>!vs.has(r.t))].sort((a,b)=>a.t-b.t).slice(-12);s.voice||=o.voice||''},
-  save(){try{localStorage.setItem('atbi60',JSON.stringify(this.s))}catch{}clearTimeout(this.t);this.t=setTimeout(()=>this.push(),1200)},
+  save(){try{this.merge(JSON.parse(localStorage.getItem('atbi60')))}catch{} // another tab may have saved since
+    try{localStorage.setItem('atbi60',JSON.stringify(this.s));this.lost=false}catch{if(SOLO&&!this.lost){this.lost=true;toast('Your progress could not be saved in this browser. Free some space, or leave private browsing.')}}clearTimeout(this.t);this.t=setTimeout(()=>this.push(),1200)},
   async push(){if(!this.ref)return;if(this.busy){this.again=true;return}this.busy=true;
     try{const g=await this.ref.get();if(g.exists)this.merge(structuredClone(g.data()));else if(g.metadata?.fromCache)throw 0;await this.ref.set(structuredClone(this.s));this.failed=false}
     catch{if(!this.failed){this.failed=true;toast('Saved in this browser. Your account copy will catch up later.')}}
@@ -24,6 +25,7 @@ store.boot();
 let sample=null;
 const next=()=>DAYS.find(d=>!store.s.done[d.n])?.n||60;
 const CHECK=[1,20,40,60];
+const PASS=70; // 14 real British speakers scored 70 to 93 on lines marked up like these
 
 /* ---------- drawing a line and its tune ---------- */
 function lineHtml(L,bad=[]){
@@ -60,12 +62,12 @@ function studio(el,o){
     const r=score(A,L,heard);last={A,r,heard};
     if(r.offScript){out.innerHTML=`<div class="note warn stack"><p><b>That did not match the line, so it has not been marked.</b></p><p>Heard: “${esc(heard.text)}”</p><p>Listen once more, then record the line exactly as written.</p></div>`;return}
     if(L){drawTune(tune,L,A,r.align);$('.say',el).innerHTML=lineHtml(L,(r.cmp?.miss||[]).map(m=>m.i))}
-    store.log(o.kind,o.ref,r,L);o.onScore?.(r,heard,A);show(r,heard,A,uploaded);
+    store.log(o.kind,o.ref,r,L);o.onScore?.(r,heard,A,blob);show(r,heard,A,uploaded);
   };
   const show=(r,heard,A,uploaded)=>{
     const have=DIMS.filter(d=>r.S[d[0]]!=null),low=[...have].sort((a,b)=>r.S[a[0]]-r.S[b[0]])[0];
     const why=uploaded?'Uploads cannot be turned into words here, so accuracy is not marked.':!SR?'This browser cannot turn speech into words, so accuracy is not marked. Chrome and Edge can.':Ear.blocked?'Speech recognition was refused, so accuracy is not marked. Allow it, or try Chrome.':'No words were recognised, so accuracy is not marked.';
-    out.innerHTML=`<div class="stack"><div class="res"><div><div class="big">${r.total}</div><span>out of 100</span></div><ul class="marks">${DIMS.map(([k,n,d])=>r.S[k]==null?'':`<li><b title="${d}">${n}</b><div class="m"><i class="${r.S[k]<60?'low':''}" style="width:${r.S[k]}%"></i></div><em>${r.S[k]}</em><p>${esc(r.say[k])}</p></li>`).join('')}</ul></div>
+    out.innerHTML=`<div class="stack"><div class="res"><div><div class="big">${r.total}</div><span>out of 100</span>${o.pass?`<p class="${r.total>=PASS?'soft':'tick'}">${r.total>=PASS?'Passed':`${PASS} to pass. Try again.`}</p>`:''}</div><ul class="marks">${DIMS.map(([k,n,d])=>r.S[k]==null?'':`<li><b title="${d}">${n}</b><div class="m"><i class="${r.S[k]<60?'low':''}" style="width:${r.S[k]}%"></i></div><em>${r.S[k]}</em><p>${esc(r.say[k])}</p></li>`).join('')}</ul></div>
     ${heard?`<p><b>Heard:</b> “${esc(heard.text)}”</p>`:`<p class="soft small">${why}</p>`}${A.noisy?'<p class="soft small">There is a lot of background noise, so treat these marks with caution.</p>':''}${A.clipped>.002?'<p class="soft small">The recording is distorted. Move back a little or lower the input level.</p>':''}
     ${low&&r.S[low[0]]<85?`<div class="note"><p><b>Work on ${low[1].toLowerCase()} next.</b> ${esc(fixes[low[0]][0])} <a href="#drill-${fixes[low[0]][1]}">Open the drill</a></p></div>`:'<div class="note"><p><b>Strong take.</b> Try it faster, or as if you were talking to a friend.</p></div>'}
     <div class="row">${sample?`<button data-a="coach">${L?'Ask the coach':'Review what I said'}</button>`:''}</div><div class="coach"></div></div>`;
@@ -81,6 +83,16 @@ function studio(el,o){
   q('up').onclick=()=>file.click();file.onchange=()=>{const f=file.files[0];if(f)finish({blob:f,heard:null},true);file.value=''};
 }
 const fixes={tone:['Decide on the last important word, and move your voice clearly on it.','intonation-fall'],rhythm:['Tap the strong syllables and squeeze the small words between the taps.','rhythm'],accuracy:['Listen slowly, then say the marked words on their own before the whole line.','final-consonants'],articulation:['Whisper the line first, so the consonants do all the work.','twisters'],modulation:['Say it as if you were telling a child a story, then bring it back by half.','modulation'],pauses:['Stop completely at each bar, breathe in, then go on.','pauses'],stress:['Say only the strong syllables first, then add the rest back in quietly.','contrast'],pattern:['Hum the tune without words, then speak it on the same notes.','pattern']};
+const avgMarks=a=>Object.fromEntries(DIMS.map(d=>{const v=a.map(r=>r.m[d[0]]).filter(x=>x!=null);return[d[0],v.length?Math.round(mean(v)):null]}));
+// What to repeat on day n: the two lowest older lines, then a drill for the weakest skill.
+function weakSpots(n){
+  const today=dayKey(),marked=store.s.log.filter(r=>r.n!=null),last={};if(!marked.some(r=>dayKey(r.t)!==today))return[];
+  marked.forEach(r=>{if(r.k==='line')last[r.r]=r});
+  const out=Object.values(last).filter(r=>r.n<85&&dayKey(r.t)!==today&&!r.r.startsWith(n+'.')).sort((a,b)=>a.n-b.n).slice(0,2).map(r=>{const[d,i]=r.r.split('.').map(Number);return{src:DAYS[d-1].lines[i],kind:'line',ref:r.r,why:`From day ${d}. Your last mark was ${r.n}.`,best:v=>{const l=store.step(d).l??={};l[i]=Math.max(l[i]||0,v)}}});
+  const avg=avgMarks(marked.slice(-10)),low=DIMS.filter(d=>avg[d[0]]!=null).sort((a,b)=>avg[a[0]]-avg[b[0]])[0];
+  if(low){const d=DRILLS.find(x=>x.id===fixes[low[0]][1]),i=n%d.lines.length;out.push({src:d.lines[i],kind:'drill',ref:d.id+'.'+i,why:`${low[1]} is your lowest skill lately, at ${avg[low[0]]}. ${fixes[low[0]][0]}`})}
+  return out;
+}
 function aiFail(e){return e?.code==='rate_limited'?'The coach is busy. Wait a minute and ask again.':e?.code==='not_granted'?'The coach needs your permission to use Claude. Your marks still work without it.':'The coach could not answer. Try again.'}
 async function coach(btn,box,L,o,r,heard,A){
   btn.disabled=true;box.innerHTML='<p class="soft">The coach is reading your marks…</p>';
@@ -145,34 +157,39 @@ function scene(n){
 /* ---------- pages ---------- */
 const main=$('#main'); const uiState={line:{}}; try{Object.assign(uiState,JSON.parse(sessionStorage.getItem('atbi60ui')||'{}'))}catch{} const keep=()=>{try{sessionStorage.setItem('atbi60ui',JSON.stringify(uiState))}catch{}};
 function pageDay(n){
-  const d=DAYS[n-1],s=()=>store.step(n),drill=DRILLS.find(x=>x.id===d.drill),leg=LEGS.find(l=>n>=l.from&&n<=l.to),w=WARMUPS[(n-1)%WARMUPS.length],chk=CHECK.includes(n),cur=next();
+  const d=DAYS[n-1],s=()=>store.step(n),drill=DRILLS.find(x=>x.id===d.drill),leg=LEGS.find(l=>n>=l.from&&n<=l.to),w=WARMUPS[(n-1)%WARMUPS.length],chk=CHECK.includes(n),cur=next(),weak=weakSpots(n);
   main.innerHTML=`<section class="hero"><div class="txt"><p class="where">Day ${n} of 60, ${d.place}</p><h1>${d.title}</h1><p>${d.tip}</p><div class="row"><a class="btn" href="#day-${n}" id="begin">Start today’s practice</a>${n!==cur?`<a class="btn ghost" href="#today">Go to day ${cur}</a>`:`<a class="btn ghost" href="#route">See the route</a>`}</div><div class="track" role="img" aria-label="${Object.keys(store.s.done).length} of 60 days complete">${DAYS.map(x=>`<i class="${store.s.done[x.n]?'d':''}${x.n===n?' n':''}"></i>`).join('')}</div><p>${n===1&&!store.s.done[1]?'Around the British language in 60 days: speak clearly and confidently at work in the UK.':`Stage: ${leg.name}. ${leg.text}`}</p></div>${scene(n)}</section>
   <section class="band" id="s1"><div class="step"><div><h2>Warm up</h2><p class="tick" data-t="w"></p></div><div id="warm"></div></div></section>
+  ${weak.length?`<section class="band"><div class="step"><div><h2>Fix your weak spots</h2><p class="tick" data-t="v"></p><p class="soft small">Chosen from your own marks. Record at least one.</p></div><div class="stack"><div class="tabs" id="vtabs">${weak.map((_,i)=>`<button data-i="${i}">Review ${i+1}</button>`).join('')}</div><p id="vwhy"></p><div id="weak"></div></div></div></section>`:''}
   <section class="band sky"><div class="step"><div><h2>${drill.name}</h2></div><div class="stack"><p>${drill.how}</p><div class="row"><a class="btn" href="#drill-${drill.id}">${drill.pairs.length?'Practise with word pairs':'Open the full drill'}</a></div></div></div></section>
   <section class="band"><div class="step"><div><h2>Say three lines</h2><p class="tick" data-t="l"></p><p class="soft small">Coloured syllables are strong. The underlined one is the strongest. Pause at each bar.</p></div><div class="stack"><div class="tabs" id="ltabs">${d.lines.map((_,i)=>`<button data-i="${i}">Line ${i+1}</button>`).join('')}</div><div id="line"></div></div></div></section>
   <section class="band"><div class="step"><div><h2>Speak freely</h2><p class="tick" data-t="s"></p><p class="soft small">Talk for 30 to 90 seconds. No script, no stopping to correct yourself.</p></div><div id="free"></div></div></section>
-  ${chk?`<section class="band"><div class="step"><div><h2>Checkpoint reading</h2><p class="tick" data-t="b"></p><p class="soft small">The same passage on days 1, 20, 40 and 60, so you can compare like with like.</p></div><div id="bench"></div></div></section>`:''}
+  ${chk?`<section class="band"><div class="step"><div><h2>Checkpoint reading</h2><p class="tick" data-t="b"></p><p class="soft small">The same passage on days 1, 20, 40 and 60. The recording is kept on this device, so you can hear how you have changed.</p></div><div id="bench"></div></div></section>`:''}
+  <section class="band"><div class="step"><div><h2>${n===52?'One line, six accents':'Tune your ear'}</h2><p class="tick" data-t="e"></p><p class="soft small">Real people, not computer voices. <a href="#listen">Hear all the accents</a></p></div><div class="stack" id="ear"></div></div></section>
   <section class="band sky"><div class="step"><div><h2>Talk like a local</h2><p class="tick" data-t="p"></p></div><dl>${d.phrases.map(([a,b],i)=>`<div><dt>${esc(a)} <button data-ph="${i}" aria-label="Listen to ${esc(a)}">Listen</button></dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div></section>
   <section class="band"><div class="row" id="fin"></div></section>`;
   $('#begin').onclick=e=>{e.preventDefault();$('#s1').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
-  const ticks=()=>{const x=s(),ln=Object.keys(x.l||{}).length,set=(k,ok,t)=>{const e=$(`[data-t=${k}]`);if(e){e.textContent=t;e.classList.toggle('ok',!!ok)}};
-    set('w',x.w,x.w?'Done':'About a minute');set('l',ln===3,ln?`${ln} of 3 recorded, best ${Math.max(...Object.values(x.l))}`:'3 to record');set('s',x.s,x.s?`Best ${x.s}`:'One recording');set('b',x.b,x.b?`Best ${x.b}`:'One recording');set('p',x.p,x.p?'Done':'Listen to both');
-    const all=x.w&&ln===3&&x.s&&x.p&&(!chk||x.b),dn=store.s.done[n];
+  const ticks=()=>{const x=s(),l=x.l||{},ln=Object.keys(l).length,ok=Object.values(l).filter(v=>v>=PASS).length,set=(k,ok,t)=>{const e=$(`[data-t=${k}]`);if(e){e.textContent=t;e.classList.toggle('ok',!!ok)}};
+    set('w',x.w,x.w?'Done':'About a minute');$$('#ltabs button').forEach((b,i)=>b.textContent=`Line ${i+1}${l[i]?`: ${l[i]}`:''}`);set('l',ok===3,ln?`${ok} of 3 passed`:`3 to record, ${PASS} to pass`);set('s',x.s>=PASS,x.s?`Best ${x.s}${x.s>=PASS?'':`, ${PASS} to pass`}`:`One recording, ${PASS} to pass`);set('e',x.e,x.e?'Done':'Two questions');set('v',x.v,x.v?'Done':'A few minutes');set('b',x.b,x.b?`Best ${x.b}`:'One recording');set('p',x.p,x.p?'Done':'Listen to both');
+    const all=x.w&&ok===3&&x.s>=PASS&&x.p&&x.e&&(!weak.length||x.v)&&(!chk||x.b),dn=store.s.done[n];
     if(all&&!dn){store.s.done[n]=Date.now();store.save();toast(n===60?'You have come all the way round. Congratulations!':`Day ${n} complete.`)}
-    const D=store.s.done[n];$('#fin').innerHTML=D?`<h2>Day ${n} is complete</h2>${n<60?`<a class="btn go" href="#day-${n+1}">Day ${n+1}: ${DAYS[n].place}</a>`:'<a class="btn go" href="#progress">See how far you have come</a>'}<button class="link" id="undo">Mark as not done</button>`:`<p>The day completes itself once every part is done.</p><button id="mark">Mark day ${n} as done</button>`;
+    const D=store.s.done[n];$('#fin').innerHTML=D?`<h2>Day ${n} is complete</h2>${n<60?`<a class="btn go" href="#day-${n+1}">Day ${n+1}: ${DAYS[n].place}</a>`:'<a class="btn go" href="#progress">See how far you have come</a>'}<button class="link" id="undo">Mark as not done</button>`:`<p>The day completes itself once every part is done and your lines reach ${PASS}. Stuck on one? Move on, and it will come back in a later review.</p><button id="mark">Mark day ${n} as done</button>`;
     const m=$('#mark'),u=$('#undo');if(m)m.onclick=()=>{store.s.done[n]=Date.now();store.save();ticks()};if(u)u.onclick=()=>{store.s.epoch=Date.now();delete store.s.done[n];store.s.steps[n]={l:{}};store.save();ticks()}};
   warm($('#warm'),w,()=>{s().w=1;store.save();ticks()});
-  const line=i=>{uiState.line[n]=i;keep();$$('#ltabs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));studio($('#line'),{src:d.lines[i],kind:'line',ref:n+'.'+i,onScore:r=>{const l=s().l??={};l[i]=Math.max(l[i]||0,r.total);store.save();ticks()}})};
+  ear($('#ear'),n===52?null:dayClips(n),()=>{s().e=1;store.save();ticks()});
+  if(weak.length){const go=i=>{const q=weak[i];$$('#vtabs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('#vwhy').textContent=q.why;studio($('#weak'),{src:q.src,kind:q.kind,ref:q.ref,onScore:r=>{q.best?.(r.total);s().v=1;store.save();ticks()}})};$$('#vtabs button').forEach(b=>b.onclick=()=>{Mic.active?.stop();go(+b.dataset.i)});go(0)}
+  const line=i=>{uiState.line[n]=i;keep();$$('#ltabs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));studio($('#line'),{src:d.lines[i],kind:'line',ref:n+'.'+i,pass:true,onScore:r=>{const l=s().l??={};l[i]=Math.max(l[i]||0,r.total);store.save();ticks()}})};
   $$('#ltabs button').forEach(b=>b.onclick=()=>{Mic.active?.stop();line(+b.dataset.i)});line(uiState.line[n]||0);
-  studio($('#free'),{prompt:d.speak,kind:'free',ref:String(n),max:120,onScore:r=>{s().s=Math.max(s().s||0,r.total);store.save();ticks()}});
-  if(chk)studio($('#bench'),{src:PASSAGE,kind:'check',ref:String(n),max:70,onScore:r=>{s().b=Math.max(s().b||0,r.total);store.save();ticks()}});
+  studio($('#free'),{prompt:d.speak,kind:'free',ref:String(n),max:120,pass:true,onScore:r=>{s().s=Math.max(s().s||0,r.total);store.save();ticks()}});
+  if(chk)studio($('#bench'),{src:PASSAGE,kind:'check',ref:String(n),max:70,onScore:(r,_,__,blob)=>{s().b=Math.max(s().b||0,r.total);store.save();ticks();
+    Takes.keep({day:n,t:Date.now(),n:r.total,blob}).then(k=>toast(k?'Recording kept on this device. Hear it in Progress, under Checkpoints.':'Your earlier recording of this checkpoint is still the one kept.')).catch(()=>toast('Your mark is saved, but this browser could not keep the recording.'))}});
   const heard=new Set;$$('[data-ph]').forEach(b=>b.onclick=()=>{Voice.say(d.phrases[b.dataset.ph][0].replace('…',''));heard.add(b.dataset.ph);if(heard.size===2){s().p=1;store.save();ticks()}});
   ticks();
 }
 function pageRoute(){const cur=next();main.innerHTML=LEGS.map((l,i)=>`<section class="band${i%2?' sky':''}"><div class="stack">${i?'':'<h1>Sixty stops, Dover to London</h1>'}<h2>${l.name}, days ${l.from} to ${l.to}</h2><p>${l.text}</p><div class="stops">${DAYS.slice(l.from-1,l.to).map(d=>`<a href="#day-${d.n}" class="${store.s.done[d.n]?'d':d.n===cur?'n':''}"><i>${d.n}</i><div><b>${d.place}</b><span>${d.title}${store.s.done[d.n]?' (done)':d.n===cur?' (next)':''}</span></div></a>`).join('')}</div></div></section>`).join('')}
 function pagePractice(){
   const g=[...new Set(DRILLS.map(d=>d.group))],best={};store.s.log.forEach(r=>{if(r.k==='drill'){const k=r.r.split('.')[0];best[k]=Math.max(best[k]||0,r.n)}});
-  main.innerHTML=`<section class="band"><div class="stack"><h1>Practice room</h1><p>Warm up, then pick the one thing you most want to fix.</p><div class="tabs" id="wt">${WARMUPS.map((w,i)=>`<button data-i="${i}">${w.name}</button>`).join('')}</div><div id="warm"></div></div></section>`+g.map((x,i)=>`<section class="band${i%2?'':' sky'}"><h2>${x}</h2><div class="grid" style="margin-top:14px">${DRILLS.filter(d=>d.group===x).map(d=>`<a class="item" href="#drill-${d.id}"><h3>${d.name}</h3><span class="soft">${d.how}</span>${best[d.id]?`<b>Best ${best[d.id]}</b>`:''}</a>`).join('')}</div></section>`).join('');
+  main.innerHTML=`<section class="band"><div class="stack"><h1>Practice room</h1><p>Warm up, then pick the one thing you most want to fix.</p><div class="row"><a class="btn" href="#listen">Listen to British and Irish accents</a></div><div class="tabs" id="wt">${WARMUPS.map((w,i)=>`<button data-i="${i}">${w.name}</button>`).join('')}</div><div id="warm"></div></div></section>`+g.map((x,i)=>`<section class="band${i%2?'':' sky'}"><h2>${x}</h2><div class="grid" style="margin-top:14px">${DRILLS.filter(d=>d.group===x).map(d=>`<a class="item" href="#drill-${d.id}"><h3>${d.name}</h3><span class="soft">${d.how}</span>${best[d.id]?`<b>Best ${best[d.id]}</b>`:''}</a>`).join('')}</div></section>`).join('');
   const go=i=>{$$('#wt button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));warm($('#warm'),WARMUPS[i],()=>{})};$$('#wt button').forEach(b=>b.onclick=()=>{Mic.active?.stop();go(+b.dataset.i)});go(0);
 }
 function pageDrill(id){
@@ -211,25 +228,31 @@ function pageTalk(id){
 }
 function pageProgress(){
   const log=store.s.log.filter(r=>r.n!=null),done=Object.keys(store.s.done).length;let streak=0;const days=new Set([...log.map(r=>dayKey(r.t)),...Object.values(store.s.done).map(t=>dayKey(t))]);const t=new Date;if(!days.has(dayKey(+t)))t.setDate(t.getDate()-1);while(days.has(dayKey(+t))){streak++;t.setDate(t.getDate()-1)}
-  const part=a=>Object.fromEntries(DIMS.map(d=>{const v=a.map(r=>r.m[d[0]]).filter(x=>x!=null);return[d[0],v.length?Math.round(mean(v)):null]})),k=log.length<8?0:Math.min(10,Math.floor(log.length/2)),first=k?part(log.slice(0,k)):{},now=part(log.slice(-10));
+  const k=log.length<8?0:Math.min(10,Math.floor(log.length/2)),first=k?avgMarks(log.slice(0,k)):{},now=avgMarks(log.slice(-10));
   const weak=DIMS.filter(d=>now[d[0]]!=null).sort((a,b)=>now[a[0]]-now[b[0]]).slice(0,3),chk=CHECK.map(n=>[n,Math.max(0,...log.filter(r=>r.k==='check'&&r.r===String(n)).map(r=>r.n),store.s.steps[n]?.b||0)]);
   main.innerHTML=`<section class="band sky"><div class="stack"><h1>Your progress</h1><div class="stat"><div><b>${done}</b>of 60 days</div><div><b>${streak}</b>day streak</div><div><b>${log.length}${log.length>=400?'+':''}</b>recordings marked</div></div></div></section><div id="charts"></div>
   <section class="band"><div class="step"><div><h2>Eight skills</h2><p class="soft small">${log.length?`Bars show your last ${Math.min(10,log.length)} recordings.${k?` The dark line is where your first ${k} averaged.`:''}`:'Your marks appear here after your first recording.'}</p></div><ul class="marks">${DIMS.map(d=>`<li><b>${d[1]}</b><div class="m"><i class="${now[d[0]]<60?'low':''}" style="width:${now[d[0]]||0}%"></i>${first[d[0]]!=null?`<u style="left:${first[d[0]]}%"></u>`:''}</div><em>${now[d[0]]??'–'}</em><p>${d[2]}</p></li>`).join('')}</ul></div></section>
   ${weak.length?`<section class="band sky"><h2>Practise these next</h2><div class="grid" style="margin-top:14px">${weak.map(d=>`<a class="item" href="#drill-${fixes[d[0]][1]}"><h3>${d[1]}</h3><span class="soft">${fixes[d[0]][0]}</span></a>`).join('')}</div></section>`:''}
-  <section class="band"><div class="step"><div><h2>Checkpoints</h2><p class="soft small">The same reading, four times.</p></div><ul class="marks">${chk.map(([n,v])=>`<li><a href="#day-${n}">Day ${n}</a><div class="m"><i style="width:${v}%"></i></div><em>${v||'–'}</em></li>`).join('')}</ul></div></section>
+  <section class="band"><div class="step"><div><h2>Checkpoints</h2><p class="soft small">The same reading, four times. Recordings stay on this device.</p></div><div class="stack"><ul class="marks">${chk.map(([n,v])=>`<li><a href="#day-${n}">Day ${n}</a><div class="m"><i style="width:${v}%"></i></div><em>${v||'–'}</em></li>`).join('')}</ul><div id="takes"></div></div></div></section>
   <section class="band"><div class="step"><div><h2>Settings</h2></div><div class="stack"><label for="voice">Voice to copy<select id="voice">${Voice.list.length?Voice.list.map(v=>`<option${v===Voice.pick()?' selected':''}>${esc(v.name)}</option>`).join(''):`<option>${Voice.tts?'Claude voice (accent may not be British)':'No British voice on this device'}</option>`}</select></label><label for="pace">Listening speed<select id="pace">${[[.8,'Slower'],[1,'Normal'],[1.15,'Faster']].map(([v,n])=>`<option value="${v}"${store.s.pace==v?' selected':''}>${n}</option>`).join('')}</select></label><div class="row"><button id="try">Try the voice</button></div>
   <details><summary>How the marks work</summary><div class="stack"><p>Pitch, loudness, syllables and pauses are measured from your recording inside this browser. Stress, tone and pattern are compared with the tune marked for each line. Accuracy comes from the browser’s speech recognition, which hears whole words, not single sounds. It can mishear, so treat a mark as a guide and look at the trend.</p></div></details>
-  <details><summary>Your privacy</summary><p>Recordings are not saved. They disappear when you leave the page. ${SOLO?'Marks are saved only in this browser, so clearing its data erases them.':'Marks are saved privately to your account.'} Speech recognition may send sound to the browser maker to turn it into words.${SOLO?'':' The coach sends your transcript and marks to Claude, never the sound.'}</p></details>
-  <details><summary>Start again from day 1</summary><div class="stack"><p>This erases every mark and completed day, and cannot be undone.</p><button id="wipe">Erase my progress</button></div></details></div></div></section>`;
-  charts($('#charts'));
+  <details><summary>Your privacy</summary><p>Checkpoint recordings are kept on this device only, and you can delete them under Checkpoints. All other recordings disappear when you leave the page. ${SOLO?'Marks are saved only in this browser, so clearing its data erases them.':'Marks are saved privately to your account.'} Speech recognition may send sound to the browser maker to turn it into words.${SOLO?'':' The coach sends your transcript and marks to Claude, never the sound.'}</p></details>
+  <details><summary>Start again from day 1</summary><div class="stack"><p>This erases every mark, completed day and checkpoint recording, and cannot be undone.</p><button id="wipe">Erase my progress</button></div></details></div></div></section>`;
+  charts($('#charts'));takesList();
   $('#voice').onchange=e=>{if(Voice.list.length){store.s.voice=e.target.value;store.save();Voice.say('Good morning. Lovely to meet you.')}};$('#pace').onchange=e=>{store.s.pace=+e.target.value;store.save()};$('#try').onclick=()=>Voice.say('Good morning. Lovely to meet you.');
-  $('#wipe').onclick=()=>{const v=store.s.voice;store.s={...blank(),epoch:Date.now(),voice:v};store.save();location.hash='#today';toast('Progress erased.')};
+  $('#wipe').onclick=()=>{const v=store.s.voice;store.s={...blank(),epoch:Date.now(),voice:v};store.save();Takes.clear().catch(()=>{});location.hash='#today';toast('Progress erased.')};
+}
+async function takesList(){
+  const el=$('#takes');let a;try{a=await Takes.all()}catch{return}if(!el.isConnected||!a.length)return void(el.innerHTML='');
+  el.innerHTML=`<h3>Hear the difference</h3>${a.map(x=>`<div class="pair"><button data-play="${x.day}">Play day ${x.day}</button><span class="soft">${nice(dayKey(x.t))}, ${x.n} out of 100</span><button class="link" data-del="${x.day}">Delete</button></div>`).join('')}`;
+  $$('[data-play]',el).forEach(b=>b.onclick=()=>playClip(URL.createObjectURL(a.find(x=>x.day==b.dataset.play).blob)));
+  $$('[data-del]',el).forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Delete for good?';return}try{await Takes.drop(+b.dataset.del)}catch{toast('That recording could not be deleted. Try again.')}takesList()});
 }
 let shown='';
 function render(){
   let h=location.hash.slice(1)||'today';if(SOLO&&/^talk/.test(h))h='today';const m=h.match(/^(day|drill|talk)-(.+)$/);Voice.stop();Mic.active?.stop();
-  const tab=h==='vowels'?'progress':m?{day:'today',drill:'practice',talk:'talk'}[m[1]]:h;$$('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  if(m?.[1]==='day'&&DAYS[m[2]-1])pageDay(+m[2]);else if(m?.[1]==='drill')pageDrill(m[2]);else if(m?.[1]==='talk')pageTalk(m[2]);else if(h==='route')pageRoute();else if(h==='practice')pagePractice();else if(h==='talk')pageTalk();else if(h==='vowels')pageVowels();else if(h==='progress')pageProgress();else pageDay(next());
+  const tab=h==='vowels'?'progress':h==='listen'?'practice':m?{day:'today',drill:'practice',talk:'talk'}[m[1]]:h;$$('nav a').forEach(a=>a.hash==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(m?.[1]==='day'&&DAYS[m[2]-1])pageDay(+m[2]);else if(m?.[1]==='drill')pageDrill(m[2]);else if(m?.[1]==='talk')pageTalk(m[2]);else if(h==='route')pageRoute();else if(h==='practice')pagePractice();else if(h==='listen')pageListen();else if(h==='talk')pageTalk();else if(h==='vowels')pageVowels();else if(h==='progress')pageProgress();else pageDay(next());
   if(shown&&shown!==h){scrollTo(0,0);main.focus({preventScroll:true})}shown=h;
 }
 if(SOLO)$('nav a[href="#talk"]').remove(); // role-plays need Claude

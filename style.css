@@ -60,16 +60,20 @@ label{font-weight:500;display:grid;gap:4px}
 .note li+li,.note p+p{margin-top:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 32px}
 .item{display:grid;gap:4px;padding:16px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none;align-content:start}.item:hover h3,.item:hover b{text-decoration:underline}
-/* route: each stage is one Underground-style line, stations in order */
-:root{--l0:light-dark(#4a86d6,#6f9fe3);--l1:light-dark(#1f2a5c,#a9b8e0);--l2:light-dark(#2c5fae,#4f86d6)}
-.stops{--c:4;position:relative;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:24px 32px;margin-top:24px}
-.stops>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.stops path{fill:none;stroke:var(--lc);stroke-width:8;stroke-linejoin:round;stroke-linecap:round}
-.stops a{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;gap:8px;padding-inline:8px;color:inherit;text-decoration:none}.stops a:hover b{text-decoration:underline}
-.stops i{font:700 17px var(--h);font-style:normal;width:44px;height:44px;border:4px solid var(--lc);background:var(--bg);border-radius:50%;display:grid;place-items:center;font-variant-numeric:tabular-nums}.stops .d i{background:var(--lc);color:light-dark(#fff,#12142a)}.stops .n i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.stops b{display:block;font:700 19px/1.2 var(--h);color:var(--blue)}
+/* route: stops look as they always did; once you move past a stage's first stop, it becomes a map with a red line up to the furthest stop reached */
+.stops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 28px}
+.stops a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:8px 0;color:inherit;text-decoration:none;align-items:center}.stops a:hover b{text-decoration:underline}
+.stops i{font:17px var(--h);width:40px;height:40px;border:2px solid var(--brand);border-radius:50%;display:grid;place-items:center}.stops .d i{background:var(--brand);color:#fff}.stops .n i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .stops span{display:block;font-size:15px;color:var(--soft);line-height:1.3}
-@media(max-width:1000px){.stops{--c:3}}@media(max-width:760px){.stops{--c:2}}
-@media(max-width:520px){.stops{--c:1;row-gap:16px}.stops a{grid-template-columns:44px minmax(0,1fr);justify-items:start;text-align:left;gap:12px;padding:0}}
+:root{--rail:light-dark(#d1281f,#ef5a50)}
+.map{--c:4;position:relative;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:24px 32px;margin-top:24px}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.map path{fill:none;stroke:var(--rail);stroke-width:8;stroke-linejoin:round;stroke-linecap:round}
+.map a{position:relative;grid-template-columns:none;justify-items:center;align-items:start;align-content:start;text-align:center;gap:8px;padding:0 8px}
+.map i{width:44px;height:44px;background:var(--bg);font-variant-numeric:tabular-nums}
+.map .on i{font-weight:700;border:4px solid var(--rail)}.map .on.d i{background:var(--rail);color:#fff}.map .on.n i{border-color:var(--ink)}
+.map .on b{font:700 19px/1.2 var(--h);color:var(--blue)}
+@media(max-width:1000px){.map{--c:3}}@media(max-width:760px){.map{--c:2}}
+@media(max-width:520px){.map{--c:1;row-gap:16px}.map a{grid-template-columns:44px minmax(0,1fr);justify-items:start;text-align:left;gap:12px;padding:0}}
 dl{margin:0;display:grid;gap:16px}dt{font-weight:600;display:flex;gap:12px;align-items:center;justify-content:space-between}dd{margin:0;color:var(--soft)}
 .pair{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.pair output{font-weight:500;font-size:15px}
 .chat{display:grid;gap:12px}.chat li{max-width:min(85%,60ch);padding:12px 16px;border-radius:12px;background:var(--sky);justify-self:start}.chat li.me{justify-self:end;background:var(--brand);color:#fff}

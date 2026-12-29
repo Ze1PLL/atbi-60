@@ -186,12 +186,13 @@ function pageDay(n){
   const heard=new Set;$$('[data-ph]').forEach(b=>b.onclick=()=>{Voice.say(d.phrases[b.dataset.ph][0].replace('…',''));heard.add(b.dataset.ph);if(heard.size===2){s().p=1;store.save();ticks()}});
   ticks();
 }
-function pageRoute(){const cur=next();main.innerHTML=LEGS.map((l,i)=>`<section class="band" style="--lc:var(--l${i})"><div class="stack">${i?'':'<h1>Sixty stops, Dover to London</h1>'}<h2>${l.name}, days ${l.from} to ${l.to}</h2><p>${l.text}</p><div class="stops"><svg aria-hidden="true"><path/></svg>${DAYS.slice(l.from-1,l.to).map(d=>`<a href="#day-${d.n}" class="${store.s.done[d.n]?'d':d.n===cur?'n':''}"><i>${d.n}</i><div><b>${d.place}</b><span>${d.title}${store.s.done[d.n]?' (done)':d.n===cur?' (next)':''}</span></div></a>`).join('')}</div></div></section>`).join('');drawRoute();document.fonts.ready.then(drawRoute)}
-// lay stations out in a snake, so each row runs on from the end of the one above, then draw the line through them
-function drawRoute(){for(const el of $$('.stops')){
-  const c=+getComputedStyle(el).getPropertyValue('--c')||1,a=$$('a',el),g=parseFloat(getComputedStyle(el).columnGap)/2;
+function pageRoute(){const cur=next(),on=d=>store.s.done[d.n]||d.n===cur;main.innerHTML=LEGS.map((l,i)=>{const ds=DAYS.slice(l.from-1,l.to),far=ds.findLastIndex(on);
+  return `<section class="band"><div class="stack">${i?'':'<h1>Sixty stops, Dover to London</h1>'}<h2>${l.name}, days ${l.from} to ${l.to}</h2><p>${l.text}</p><div class="stops${far>0?' map':''}">${far>0?'<svg aria-hidden="true"><path/></svg>':''}${ds.map((d,k)=>`<a href="#day-${d.n}" class="${store.s.done[d.n]?'d':d.n===cur?'n':''}${far>0&&k<=far?' on':''}"><i>${d.n}</i><div><b>${d.place}</b><span>${d.title}${store.s.done[d.n]?' (done)':d.n===cur?' (next)':''}</span></div></a>`).join('')}</div></div></section>`}).join('');drawRoute();document.fonts.ready.then(drawRoute)}
+// lay a map's stations out in a snake, so each row runs on from the end of the one above, then run the line up to the furthest stop reached
+function drawRoute(){for(const el of $$('.stops.map')){
+  const c=+getComputedStyle(el).getPropertyValue('--c')||1,a=$$('a',el),g=parseFloat(getComputedStyle(el).columnGap)/2,far=a.findLastIndex(x=>x.classList.contains('on'));
   a.forEach((x,i)=>{const r=Math.floor(i/c);x.style.gridArea=`${r+1}/${(r%2?c-1-i%c:i%c)+1}`});
-  const o=el.getBoundingClientRect(),p=a.map(x=>{const b=$('i',x).getBoundingClientRect(),s=x.getBoundingClientRect();return[b.left+b.width/2-o.left,b.top+b.height/2-o.top,s.left-o.left-g,s.right-o.left+g]});
+  const o=el.getBoundingClientRect(),p=a.slice(0,far+1).map(x=>{const b=$('i',x).getBoundingClientRect(),s=x.getBoundingClientRect();return[b.left+b.width/2-o.left,b.top+b.height/2-o.top,s.left-o.left-g,s.right-o.left+g]});
   let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length;i++){const[x,y]=p[i],q=p[i-1];d+=c>1&&Math.abs(y-q[1])>1?`H${Math.floor((i-1)/c)%2?q[2]:q[3]}V${y}H${x}`:`L${x} ${y}`}
   $('path',el).setAttribute('d',d)}}
 addEventListener('resize',()=>requestAnimationFrame(drawRoute));

@@ -186,7 +186,15 @@ function pageDay(n){
   const heard=new Set;$$('[data-ph]').forEach(b=>b.onclick=()=>{Voice.say(d.phrases[b.dataset.ph][0].replace('…',''));heard.add(b.dataset.ph);if(heard.size===2){s().p=1;store.save();ticks()}});
   ticks();
 }
-function pageRoute(){const cur=next();main.innerHTML=LEGS.map((l,i)=>`<section class="band"><div class="stack">${i?'':'<h1>Sixty stops, Dover to London</h1>'}<h2>${l.name}, days ${l.from} to ${l.to}</h2><p>${l.text}</p><div class="stops">${DAYS.slice(l.from-1,l.to).map(d=>`<a href="#day-${d.n}" class="${store.s.done[d.n]?'d':d.n===cur?'n':''}"><i>${d.n}</i><div><b>${d.place}</b><span>${d.title}${store.s.done[d.n]?' (done)':d.n===cur?' (next)':''}</span></div></a>`).join('')}</div></div></section>`).join('')}
+function pageRoute(){const cur=next();main.innerHTML=LEGS.map((l,i)=>`<section class="band" style="--lc:var(--l${i})"><div class="stack">${i?'':'<h1>Sixty stops, Dover to London</h1>'}<h2>${l.name}, days ${l.from} to ${l.to}</h2><p>${l.text}</p><div class="stops"><svg aria-hidden="true"><path/></svg>${DAYS.slice(l.from-1,l.to).map(d=>`<a href="#day-${d.n}" class="${store.s.done[d.n]?'d':d.n===cur?'n':''}"><i>${d.n}</i><div><b>${d.place}</b><span>${d.title}${store.s.done[d.n]?' (done)':d.n===cur?' (next)':''}</span></div></a>`).join('')}</div></div></section>`).join('');drawRoute();document.fonts.ready.then(drawRoute)}
+// lay stations out in a snake, so each row runs on from the end of the one above, then draw the line through them
+function drawRoute(){for(const el of $$('.stops')){
+  const c=+getComputedStyle(el).getPropertyValue('--c')||1,a=$$('a',el),g=parseFloat(getComputedStyle(el).columnGap)/2;
+  a.forEach((x,i)=>{const r=Math.floor(i/c);x.style.gridArea=`${r+1}/${(r%2?c-1-i%c:i%c)+1}`});
+  const o=el.getBoundingClientRect(),p=a.map(x=>{const b=$('i',x).getBoundingClientRect(),s=x.getBoundingClientRect();return[b.left+b.width/2-o.left,b.top+b.height/2-o.top,s.left-o.left-g,s.right-o.left+g]});
+  let d=`M${p[0][0]} ${p[0][1]}`;for(let i=1;i<p.length;i++){const[x,y]=p[i],q=p[i-1];d+=c>1&&Math.abs(y-q[1])>1?`H${Math.floor((i-1)/c)%2?q[2]:q[3]}V${y}H${x}`:`L${x} ${y}`}
+  $('path',el).setAttribute('d',d)}}
+addEventListener('resize',()=>requestAnimationFrame(drawRoute));
 function pagePractice(){
   const g=[...new Set(DRILLS.map(d=>d.group))],best={};store.s.log.forEach(r=>{if(r.k==='drill'){const k=r.r.split('.')[0];best[k]=Math.max(best[k]||0,r.n)}});
   main.innerHTML=`<section class="band"><div class="stack"><h1>Practice room</h1><p>Warm up, then pick the one thing you most want to fix.</p><div class="row"><a class="btn" href="#listen">Listen to British and Irish accents</a></div><div class="tabs" id="wt">${WARMUPS.map((w,i)=>`<button data-i="${i}">${w.name}</button>`).join('')}</div><div id="warm"></div></div></section>`+g.map((x,i)=>`<section class="band"><h2>${x}</h2><div class="grid" style="margin-top:16px">${DRILLS.filter(d=>d.group===x).map(d=>`<a class="item" href="#drill-${d.id}"><h3>${d.name}</h3><span class="soft">${d.how}</span>${best[d.id]?`<b>Best ${best[d.id]}</b>`:''}</a>`).join('')}</div></section>`).join('');

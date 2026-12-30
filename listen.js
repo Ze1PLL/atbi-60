@@ -59,7 +59,7 @@ function tour(el,done){
 function ear(el,clips,done=()=>{}){
   if(!clips)return tour(el,done);
   let left=clips.length;
-  el.innerHTML=clips.map((c,i)=>`<div class="clip stack" data-c="${i}"><h3>${esc(c[2])}</h3><div class="row"><button class="go" data-p="1">Play</button><button data-p="1.25">Play faster</button></div><div class="row">${[3,4,5].sort(()=>Math.random()-.5).map(j=>`<button data-o="${j}">${esc(c[j])}</button>`).join('')}</div><p role="status"></p></div>`).join('');
+  el.innerHTML=clips.map((c,i)=>`<div class="clip stack" data-c="${i}"><h3>${esc(c[2])}</h3><div class="row"><button class="play" data-p="1">Play</button><button data-p="1.25">Play faster</button></div><div class="row">${[3,4,5].sort(()=>Math.random()-.5).map(j=>`<button data-o="${j}">${esc(c[j])}</button>`).join('')}</div><p role="status"></p></div>`).join('');
   $$('.clip',el).forEach(box=>{const c=clips[box.dataset.c],a=accentOf(c[0]);let heard=false;
     $$('[data-p]',box).forEach(b=>b.onclick=()=>{heard=true;playClip(`audio/${c[0]}.mp3`,+b.dataset.p)});
     $$('[data-o]',box).forEach(b=>b.onclick=()=>{if(!heard)return toast('Press Play first.');const ok=b.dataset.o==='3';$$('[data-o]',box).forEach(x=>x.disabled=true);
@@ -68,7 +68,7 @@ function ear(el,clips,done=()=>{}){
 }
 function pageListen(){
   const last={};store.s.log.forEach(r=>{if(r.k==='ear')last[r.r]=r.ok});
-  main.innerHTML=`<section class="band sky"><div class="stack"><a href="#practice">Practice room</a><h1>Listen to real accents</h1><p>You will hear all of these at work in the UK. Listen for the stressed words, and let the small ones go.</p></div></section>
+  main.innerHTML=`<section class="band"><div class="stack"><a href="#practice">Practice room</a><h1>Listen to real accents</h1><p>You will hear all of these at work in the UK. Listen for the stressed words, and let the small ones go.</p></div></section>
   <section class="band"><div class="step"><div><h2>One line, six accents</h2></div><div class="stack" id="tour"></div></div></section>
   <section class="band"><div class="step"><div><h2>What did they say?</h2><p class="soft small" id="note"></p></div><div class="stack"><div class="tabs" id="acc">${Object.entries(ACCENTS).map(([k,a])=>`<button data-k="${k}"></button>`).join('')}</div><div class="stack" id="ear"></div></div></div></section>
   <section class="band"><p class="soft small">Recordings: <a href="https://www.openslr.org/83/" target="_blank" rel="noopener">UK and Ireland English Dialect speech data set</a> by Google, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Trimmed and evened out in loudness. One person cannot stand for a whole region, so treat each as an example.</p></section>`;
